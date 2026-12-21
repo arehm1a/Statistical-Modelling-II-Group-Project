@@ -1,0 +1,6 @@
+"step","term","LRT","df","p","decision","AIC_without"
+1,"Minutes played",0,1,0.95,"Removed",540.7
+2,"Body mass index",0.03,1,0.85,"Removed",538.8
+3,"Position",2.54,3,0.47,"Removed",535.3
+4,"Previous injuries",32.71,1,1.1e-08,"Kept",566
+4,"Age by training load interaction",13.97,1,0.00019,"Kept",547.3

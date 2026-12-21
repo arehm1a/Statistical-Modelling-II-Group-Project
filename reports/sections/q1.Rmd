@@ -4,7 +4,8 @@
 ```{r q1-setup, include = FALSE}
 source("code/q1/q1_00_model_spec.R")
 or_tab  <- read.csv("outputs/q1/odds_ratios.csv")
-sel_tab <- read.csv("outputs/q1/model_selection.csv")
+steps   <- read.csv("outputs/q1/selection_steps.csv")
+probs   <- read.csv("outputs/q1/predicted_probs.csv")
 ```
 
 # Analysis 1: Player characteristics and injury risk
@@ -13,18 +14,60 @@ sel_tab <- read.csv("outputs/q1/model_selection.csv")
 <!-- (B) 3-4 sentences + Table/Figure: 620 players, 18.5% injured; injury by age band x load (q1_01). -->
 
 ## Model and justification
-<!-- (A) Binary response -> binomial GLM, logit link (odds ratios). Selection by LRT, AIC/BIC (q1_02). -->
+<!-- MAHIN: write 3 short paragraphs around the equation and table. About 170 words.
+P1 WHY THIS MODEL. Each player is either injured or not, so what distribution fits? Why the
+   logit link? (Probit and complementary log-log gave similar AIC: 536.8 and 533.9 against 535.3.)
+   Why was the age by load interaction in from the start? (It is the question. Load is the
+   characteristic a club controls directly, and older players may respond differently.)
+P2 HOW YOU SELECTED. State the rule first: likelihood ratio tests at 5% decide. Start from all six
+   characteristics plus the interaction; at each step drop the term with the largest p-value.
+   H0 at each step: the simpler model is adequate. Then point to the table.
+   Together the three removed terms: LRT 2.58 on 5 df, p = 0.76.
+P3 WHAT YOU ENDED WITH. Keep age and load as main effects because the interaction is in the model.
+   Load as a number, not five categories, was adequate: LRT 7.45 on 6 df, p = 0.28.
+-->
+
+$$Y_i \sim \mathrm{Bernoulli}(p_i), \qquad
+\log\frac{p_i}{1-p_i} = \beta_0 + \beta_1 (a_i - 25) + \beta_2 (l_i - 3) + \beta_3 (a_i - 25)(l_i - 3) + \beta_4 h_i$$
+
+<!-- MAHIN: define the symbols in one sentence: Y = 1 if injured, a = age in years,
+     l = training load (1 to 5), h = number of previous injuries. -->
 
 ```{r q1-selection-table}
-knitr::kable(sel_tab[, c("model", "df", "deviance", "AIC")],
-             caption = "Model selection for injury risk.")
+show_p <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("%.2f", p))
+knitr::kable(data.frame(steps$step, steps$term, sprintf("%.2f", steps$LRT), steps$df,
+                        show_p(steps$p), steps$decision),
+             col.names = c("Step", "Term tested", "LRT statistic", "df", "p-value", "Decision"),
+             align = "clrrrl", booktabs = TRUE,
+             caption = "Backward selection for injury risk by likelihood ratio tests at the 5\\% level.")
 ```
 
 ## Results
-<!-- (A) Interpretation with CIs from or_tab; Figure: predicted risk by age and load (q1_05). -->
+<!-- MAHIN: write about 220 words. This is worth the most marks (30).
+P1 MAIN FINDING. Load and injury: no clear association at age 20 (the interval includes 1), a clear
+   positive one at 30 and stronger at 34. Give odds ratios with intervals from the table. Say
+   "higher odds", never "more likely by x%".
+P2 MAKE IT CONCRETE. Use fitted probabilities for a player with no previous injuries:
+   age 30: load 2 = 6.6%, load 4 = 25.0%.  age 20: load 2 = 9.4%, load 4 = 5.0%.
+   Intervals are in outputs/q1/predicted_probs.csv. Point to the figure.
+P3 PREVIOUS INJURIES: odds ratio per extra injury, holding age and load fixed.
+P4 WHAT IS SURPRISING. Position, BMI and minutes showed no clear association. Why might minutes not
+   matter? (Injured players also miss games.) Say the data cannot confirm it.
+P5 LIMITS. Observational, so no causal claim: clubs may set load using what they know of a player's
+   fitness. Do NOT call high load protective for young players: the 20-year-old interval includes 1,
+   and Ian's under-23 check gives 0.77 (0.46, 1.28).
+-->
 
 ```{r q1-or-table}
-knitr::kable(or_tab, caption = "Odds ratios (95% CI) from the final model.")
+knitr::kable(data.frame(or_tab$effect, sprintf("%.2f", or_tab$OR),
+                        sprintf("(%.2f, %.2f)", or_tab$lower, or_tab$upper)),
+             col.names = c("Comparison", "Odds ratio", "95\\% CI"), align = "lrr",
+             booktabs = TRUE, escape = FALSE,
+             caption = "Odds ratios for injury from the final model, with 95\\% profile likelihood intervals.")
+```
+
+```{r q1-risk-figure, out.width = "68%", fig.cap = "Fitted probability of injury by age for a player with no previous injuries, at training loads 2, 3 and 4. Shaded bands are 95\\% confidence intervals."}
+knitr::include_graphics(file.path(getwd(), "outputs/q1/predicted_risk.png"))
 ```
 
 ## Model fit and diagnostics

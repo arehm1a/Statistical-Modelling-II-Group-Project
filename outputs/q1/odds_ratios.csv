@@ -1,9 +1,9 @@
 "effect","OR","lower","upper"
-"+1 training load level, age 20",0.71,0.47,1.07
-"+1 training load level, age 25",1.24,0.99,1.56
-"+1 training load level, age 30",2.17,1.54,3.05
-"+1 training load level, age 34",3.38,1.96,5.84
-"+5 years of age, load 1",0.47,0.23,0.98
-"+5 years of age, load 3",1.45,1.06,1.96
-"+5 years of age, load 5",4.4,2.37,8.18
-"+1 previous injury",1.69,1.41,2.03
+"One level higher training load, at age 20",0.71,0.47,1.07
+"One level higher training load, at age 25",1.24,0.99,1.56
+"One level higher training load, at age 30",2.17,1.56,3.08
+"One level higher training load, at age 34",3.38,1.99,5.94
+"Five years older, at training load 2",0.83,0.52,1.33
+"Five years older, at training load 3",1.45,1.06,1.97
+"Five years older, at training load 4",2.52,1.74,3.77
+"One more previous injury",1.69,1.41,2.03

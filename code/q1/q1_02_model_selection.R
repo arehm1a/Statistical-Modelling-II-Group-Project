@@ -1,49 +1,71 @@
 # =============================================================================
 # q1_02_model_selection.R - Q1 model choice and selection      OWNER: Mahin (A)
-# Goal: a defensible, documented path from the full model to f_final.
-# Output: Table "model selection" (terms tested, LRT, df, p, AIC) for the report.
+# Goal: a defensible, documented path to the final model f_final.
+# RULE: likelihood ratio tests (LRT) at the 5% level decide every step.
+#       AIC is reported as a cross-check only.
+# Output: outputs/q1/selection_steps.csv (report table), model_selection.csv,
+#         selection_addback.csv
 # =============================================================================
 source("code/q1/q1_00_model_spec.R")
 
-# ---- 1. Why a binomial GLM with logit link ------------------------------------------
-# Binary response; logit gives odds ratios. Link check (AIC) for the record:
-sapply(c("logit", "probit", "cloglog"),
-       function(l) AIC(glm(f_main, family = binomial(link = l), data = q1)))
+# ---- 1. Why a binomial GLM with logit link -----------------------------------
+# Binary response. Links compared on the final model: the AICs are close, so the
+# logit is used because its coefficients are log odds ratios.
+round(sapply(c("logit", "probit", "cloglog"),
+             function(l) AIC(glm(f_final, family = binomial(link = l), data = q1))), 1)
 
-# ---- 2. Main effects: which characteristics matter? --------------------------------
-m_full <- fit_q1(f_full_main)
-drop1(m_full, test = "Chisq")                # expect: BMI, minutes, position not needed
-m_main <- fit_q1(f_main)
-anova(m_main, m_full, test = "Chisq")        # joint test of the dropped terms
-
-# ---- 3. Functional form -----------------------------------------------------------------
-anova(m_main, update(m_main, . ~ . - load_c + factor(training_load)), test = "Chisq") # load linear OK?
-anova(m_main, update(m_main, . ~ . - prev_injuries + factor(prev_injuries)), test = "Chisq")
-anova(m_main, update(m_main, . ~ . + I(age_c^2)), test = "Chisq")
-
-# ---- 4. Interactions (pre-specified: does any effect vary with age?) ----------------
-for (t in c("age_c:load_c", "age_c:prev_injuries", "load_c:prev_injuries")) {
-  a <- anova(m_main, update(m_main, as.formula(paste(". ~ . +", t))), test = "Chisq")
-  cat(sprintf("%-22s LRT = %5.2f, p = %.4f\n", t, a$Deviance[2], a$`Pr(>Chi)`[2]))
+# ---- 2. Backward elimination -------------------------------------------------
+# Start: all six characteristics plus the age x load interaction named in the
+# question. At each step test every term that hierarchy allows us to remove
+# (H0: the simpler model is adequate) and drop the one with the largest p-value
+# above 0.05. Age and load stay as main effects while their interaction is kept.
+labels <- c("age_c:load_c" = "Age by training load interaction",
+            prev_injuries = "Previous injuries", position = "Position",
+            bmi = "Body mass index", mins1000 = "Minutes played")
+f_start <- injured ~ age_c * load_c + prev_injuries + position + bmi + mins1000
+m <- fit_q1(f_start); f <- f_start; steps <- NULL; k <- 0
+add_row <- function(k, term, d, decision)
+  data.frame(step = k, term = labels[[term]], LRT = round(d[term, "LRT"], 2),
+             df = d[term, "Df"], p = signif(d[term, "Pr(>Chi)"], 2), decision = decision,
+             AIC_without = round(d[term, "AIC"], 1))
+repeat {
+  k <- k + 1
+  d <- drop1(m, test = "Chisq"); print(d)
+  worst <- rownames(d)[which.max(d$`Pr(>Chi)`)]
+  if (d[worst, "Pr(>Chi)"] < 0.05) break
+  steps <- rbind(steps, add_row(k, worst, d, "Removed"))
+  f <- update(f, as.formula(paste(". ~ . -", worst))); m <- fit_q1(f)
 }
-# Robustness of the choice: BIC search over all two-way terms keeps only age x load
-full2 <- glm(injured ~ (age_c + load_c + prev_injuries + position + bmi + mins1000)^2,
-             family = binomial, data = q1)
-step(m_full, scope = list(lower = ~ 1, upper = formula(full2)), k = log(nrow(q1)), trace = 0)
+for (term in rownames(d)[-1]) steps <- rbind(steps, add_row(k, term, d, "Kept"))
+steps
+stopifnot(isTRUE(all.equal(deviance(m), deviance(m_final))))  # we end at the shared final model
+write.csv(steps, file.path(q1_out, "selection_steps.csv"), row.names = FALSE)
 
-# ---- 5. Final model ----------------------------------------------------------------------
-anova(m_main, m_final, test = "Chisq")
+# Joint test of the three removed characteristics
+joint <- anova(m_final, fit_q1(f_start), test = "Chisq"); joint
+
+# ---- 3. Did we miss anything? Add terms back to the final model ----------------
+# Exploratory checks, not part of the selection rule (several tests are run here).
+adds <- c("I(age_c^2)", "I(load_c^2)", "age_c:prev_injuries", "load_c:prev_injuries",
+          "position*age_c", "position*load_c", "bmi*age_c", "mins1000*load_c", "gk*age_c")
+addback <- do.call(rbind, lapply(adds, function(t) {
+  a <- anova(m_final, fit_q1(update(f_final, as.formula(paste(". ~ . +", t)))), test = "Chisq")
+  data.frame(added = t, LRT = round(a$Deviance[2], 2), df = a$Df[2], p = signif(a$`Pr(>Chi)`[2], 2))
+}))
+addback                       # only goalkeeper x age is below 0.05: see q1_04 (sensitivity)
+write.csv(addback, file.path(q1_out, "selection_addback.csv"), row.names = FALSE)
+
+# Training load and previous injuries as numbers rather than categories
+anova(m_final, fit_q1(injured ~ age_c * factor(training_load) + prev_injuries), test = "Chisq")
+anova(m_final, fit_q1(injured ~ age_c * load_c + factor(prev_injuries)), test = "Chisq")
+
+# ---- 4. Final model and summary of the candidate models ------------------------
 summary(m_final)
-
-# ---- 6. Selection table for the report --------------------------------------------------
-sel <- data.frame(
-  model = c("Full main effects", "Age + load + previous injuries",
-            "+ age x load (final)", "+ GK x age (sensitivity)"),
-  formula = c(deparse(f_full_main), deparse(f_main), deparse(f_final), deparse(f_gk_sens)),
-  df = c(df.residual(m_full), df.residual(m_main), df.residual(m_final), df.residual(fit_q1(f_gk_sens))),
-  deviance = round(c(deviance(m_full), deviance(m_main), deviance(m_final), deviance(fit_q1(f_gk_sens))), 2),
-  AIC = round(c(AIC(m_full), AIC(m_main), AIC(m_final), AIC(fit_q1(f_gk_sens))), 1))
+cand <- list("All six characteristics, no interaction" = f_full_main,
+             "Age, load, previous injuries"            = f_main,
+             "Final: with age by load interaction"     = f_final,
+             "Sensitivity: goalkeeper by age added"    = f_gk_sens)
+sel <- do.call(rbind, lapply(names(cand), function(n) { fit <- fit_q1(cand[[n]])
+  data.frame(model = n, df = df.residual(fit), deviance = round(deviance(fit), 2), AIC = round(AIC(fit), 1)) }))
 sel
 write.csv(sel, file.path(q1_out, "model_selection.csv"), row.names = FALSE)
-
-# TODO (A): record each keep/drop decision + reason in notes/decision notes.md
