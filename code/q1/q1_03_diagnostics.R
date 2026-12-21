@@ -44,5 +44,23 @@ save_png("q1/diagnostics", {
   plot(infl$lev, infl$cook, xlab = "Leverage", ylab = "Cook's distance", main = "(b) Influence")
 })
 
+# ---- Binned residual plots (Week 5 practical, arm::binnedplot) --------------------------
+# For 0/1 data, raw residual plots show two curves and the residual deviance is not a
+# GOF test (Week 4 notes). Binned residuals average the residuals within bins of the
+# fitted value (or a covariate); about 95% should fall inside the +/- 2 SE bands.
+library(arm)
+res_resp <- residuals(m_final, type = "response")
+save_png("q1/binned_residuals", {
+  par(mfrow = c(1, 3))
+  binnedplot(fitted(m_final), res_resp, main = "(a) vs fitted probability")
+  binnedplot(q1$age, res_resp, xlab = "Age", main = "(b) vs age")
+  binnedplot(q1$training_load, res_resp, nclass = 5, xlab = "Training load", main = "(c) vs load")
+}, width = 1500, height = 500)
+# Same plot for the GK-sensitivity model, to compare with (a)
+save_png("q1/binned_residuals_gk_sensitivity", {
+  binnedplot(fitted(fit_q1(f_gk_sens)), residuals(fit_q1(f_gk_sens), type = "response"),
+             main = "GK x age sensitivity model")
+})
+
 # TODO (B): HL rejects the final model (p ~ 0.003) but not the GK-sensitivity model:
 #           write 2-3 sentences on what that means and how we report it.

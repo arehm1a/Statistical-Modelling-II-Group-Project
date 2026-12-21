@@ -28,6 +28,7 @@ All paths are relative, so the project runs on any machine as submitted.
 | `code/00_setup.R` | Shared: packages, data loading, factor baselines, helper functions (every script uses it) |
 | `code/q1/` | Q1 injury risk: `q1_00_model_spec.R` (shared spec) then `q1_01`–`q1_05` (see `notes/q1-plan.md`) |
 | `code/q2/`, `code/q3/` | To be created by the Q2 and Q3 owners, same pattern |
+| `code/weekly/` | Data Brief weekly tasks: one script per PC-lab week (w02-w11) applying that week's method to our data |
 | `code/exploratory/` | Early exploration, first models and the question-scoping evidence. Kept on purpose: discarded work is part of the record |
 
 ## Group rules of thumb

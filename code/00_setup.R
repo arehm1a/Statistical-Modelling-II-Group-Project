@@ -9,6 +9,7 @@
 pkgs <- c("MASS",   # polr() ordinal models, glm.nb()
           "ordinal", # clm() / clmm(): ordinal models incl. random effects
           "lme4",   # glmer() mixed models (week 10)
+          "arm",    # binnedplot(): binned residual plots for 0/1 responses (week 5 practical)
           "rmarkdown", "knitr")  # building the report PDF
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing) > 0) install.packages(missing, repos = "https://cloud.r-project.org")

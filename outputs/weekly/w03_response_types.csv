@@ -1,0 +1,7 @@
+"response","type","distribution","link","module_week","explanatory"
+"injured","binary","Bernoulli / binomial","logit","3-4","age, training_load, prev_injuries, position, bmi, minutes; team = grouping"
+"prev_injuries","count (0-4)","Poisson (check overdispersion)","log","5","age, position, bmi, training_load"
+"training_load","ordinal (5 levels)","multinomial (cumulative logit)","cumulative logit","9","position, minutes, age; team = grouping"
+"minutes_played","continuous","normal","identity","1","position, training_load"
+"goals_scored / goals_conceded","counts","Poisson","log","5 (6&8 for tables)","home_away, opponent_rank; opponent = pairing"
+"result (L/D/W)","ordinal (3 levels)","multinomial (cumulative logit)","cumulative logit","9","home_away, opponent_rank"
