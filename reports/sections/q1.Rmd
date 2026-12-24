@@ -1,74 +1,76 @@
-<!-- Q1 SECTION (child of group_report.Rmd). Owners: Mahin + teammate. Target length: ~1.1 pages.
-     Numbers come from the Q1 scripts' saved outputs, never typed in by hand. -->
+<!-- Q1 SECTION (child of group_report.Rmd). Owners: Mahin (Model, Results), Ian (Data, Model fit).
+     Every number comes from the Q1 scripts' saved outputs, never typed in by hand. -->
 
 ```{r q1-setup, include = FALSE}
-source("code/q1/q1_00_model_spec.R")
-or_tab  <- read.csv("outputs/q1/odds_ratios.csv")
-steps   <- read.csv("outputs/q1/selection_steps.csv")
-probs   <- read.csv("outputs/q1/predicted_probs.csv")
+or_tab <- read.csv("outputs/q1/odds_ratios.csv")
+steps  <- read.csv("outputs/q1/selection_steps.csv")
+probs  <- read.csv("outputs/q1/predicted_probs.csv")
+eda    <- read.csv("outputs/q1/eda_age_load_table.csv")
+prev   <- read.csv("outputs/q1/eda_prev_injuries.csv")
+sens   <- read.csv("outputs/q1/sensitivity.csv")
+hl     <- read.csv("outputs/q1/fit_groups.csv")
+key    <- with(read.csv("outputs/q1/key_numbers.csv"), setNames(value, name))
+
+f2  <- function(x) sprintf("%.2f", x)
+f1  <- function(x) sprintf("%.1f", x)
+pv  <- function(p) ifelse(p < 0.001, "p < 0.001", ifelse(p < 0.1, sprintf("p = %.3f", p), sprintf("p = %.2f", p)))
+ors <- function(term) { r <- or_tab[or_tab$effect == term, ]; stopifnot(nrow(r) == 1)
+  sprintf("%.2f (95%% CI %.2f to %.2f)", r$OR, r$lower, r$upper) }
+risk <- function(a, l) { r <- probs[probs$age == a & probs$training_load == l, ]; stopifnot(nrow(r) == 1)
+  sprintf("%.1f%% (%.1f%% to %.1f%%)", r$p, r$lo, r$hi) }
+sub <- function(s) sens[sens$subset == s, ]
+invisible(knitr::knit_meta_add(list(rmarkdown::latex_dependency("booktabs"), rmarkdown::latex_dependency("graphicx"))))
+# Places tables or figures side by side (saves space); needs no extra LaTeX packages
+panel <- function(width, type, caption, label, body) paste0(
+  "\\begin{minipage}[t]{", width, "\\textwidth}\\centering\\small\n",
+  "\\makeatletter\\def\\@captype{", type, "}\\makeatother\n",
+  "\\caption{", caption, "}\\label{", label, "}\n\\vspace{2pt}\n", body, "\n\\end{minipage}")
+side_by_side <- function(...) cat("\n\\begin{table}[t]\n", paste(..., sep = "\n\\hfill\n"), "\n\\end{table}\n", sep = "")
+tab <- function(d, names, align) paste(knitr::kable(d, format = "latex", booktabs = TRUE, linesep = "",
+  escape = FALSE, row.names = FALSE, col.names = names, align = align), collapse = "\n")
 ```
 
 # Analysis 1: Player characteristics and injury risk
 
 ## Data
-<!-- (B) 3-4 sentences + Table/Figure: 620 players, 18.5% injured; injury by age band x load (q1_01). -->
+<!-- IAN: 3-4 sentences + the age by load table. A draft is ready in the private notes repo. -->
 
 ## Model and justification
-<!-- MAHIN: write 3 short paragraphs around the equation and table. About 170 words.
-P1 WHY THIS MODEL. Each player is either injured or not, so what distribution fits? Why the
-   logit link? (Probit and complementary log-log gave similar AIC: 536.8 and 533.9 against 535.3.)
-   Why was the age by load interaction in from the start? (It is the question. Load is the
-   characteristic a club controls directly, and older players may respond differently.)
-P2 HOW YOU SELECTED. State the rule first: likelihood ratio tests at 5% decide. Start from all six
-   characteristics plus the interaction; at each step drop the term with the largest p-value.
-   H0 at each step: the simpler model is adequate. Then point to the table.
-   Together the three removed terms: LRT 2.58 on 5 df, p = 0.76.
-P3 WHAT YOU ENDED WITH. Keep age and load as main effects because the interaction is in the model.
-   Load as a number, not five categories, was adequate: LRT 7.45 on 6 df, p = 0.28.
--->
 
-$$Y_i \sim \mathrm{Bernoulli}(p_i), \qquad
-\log\frac{p_i}{1-p_i} = \beta_0 + \beta_1 (a_i - 25) + \beta_2 (l_i - 3) + \beta_3 (a_i - 25)(l_i - 3) + \beta_4 h_i$$
+Each player was either injured or not, so we used logistic regression. We chose the logit link because it gives odds ratios, which are simple to interpret; probit and complementary log-log links had similar AIC. We selected terms using likelihood ratio tests (LRT) at the 5% level, starting from all six characteristics plus the interaction between age and training load, which our question asks about. At each step we tested whether the simpler model was adequate and removed the term with the largest p-value. Minutes played, body mass index and position were not needed (Table \ref{tab:q1-sel}; jointly LRT = `r f2(key["joint_LRT"])`, `r key["joint_df"]` df, `r pv(key["joint_p"])`), but previous injuries and the interaction were. The final model is
 
-<!-- MAHIN: define the symbols in one sentence: Y = 1 if injured, a = age in years,
-     l = training load (1 to 5), h = number of previous injuries. -->
+$$Y_i \sim \mathrm{Bernoulli}(p_i), \quad
+\log\frac{p_i}{1-p_i} = \beta_0 + \beta_1 (a_i - 25) + \beta_2 (l_i - 3) + \beta_3 (a_i - 25)(l_i - 3) + \beta_4 h_i,$$
 
-```{r q1-selection-table}
-show_p <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("%.2f", p))
-knitr::kable(data.frame(steps$step, steps$term, sprintf("%.2f", steps$LRT), steps$df,
-                        show_p(steps$p), steps$decision),
-             col.names = c("Step", "Term tested", "LRT statistic", "df", "p-value", "Decision"),
-             align = "clrrrl", booktabs = TRUE,
-             caption = "Backward selection for injury risk by likelihood ratio tests at the 5\\% level.")
+where $Y_i = 1$ if player $i$ was injured, $a_i$ is age in years, $l_i$ is training load and $h_i$ is the number of previous injuries. Treating load as five categories did not improve the fit (LRT = `r f2(key["loadcat_LRT"])`, `r key["loadcat_df"]` df, `r pv(key["loadcat_p"])`).
+
+```{r q1-tables, results = "asis"}
+cell <- function(l) sprintf("%.1f (%d)", eda[[paste0("rate_", l)]], eda[[paste0("n_", l)]])
+t_eda <- tab(data.frame(base::sub("-", "--", eda$age), cell("low"), cell("medium"), cell("high")),
+             c("Age", "Load 1--2", "Load 3", "Load 4--5"), "lrrr")
+t_sel <- tab(data.frame(base::sub("training load", "load", steps$term), f2(steps$LRT), steps$df, ifelse(steps$p < 0.001, "$<$ 0.001", f2(steps$p)), steps$decision),
+             c("Term tested, in order", "LRT", "df", "p", "Decision"), "lrrrl")
+side_by_side(panel("0.42", "table", "Percentage injured by age and training load (number of players).", "tab:q1-eda", t_eda),
+             panel("0.55", "table", "Backward selection using likelihood ratio tests at the 5\\% level.", "tab:q1-sel", t_sel))
 ```
 
 ## Results
-<!-- MAHIN: write about 220 words. This is worth the most marks (30).
-P1 MAIN FINDING. Load and injury: no clear association at age 20 (the interval includes 1), a clear
-   positive one at 30 and stronger at 34. Give odds ratios with intervals from the table. Say
-   "higher odds", never "more likely by x%".
-P2 MAKE IT CONCRETE. Use fitted probabilities for a player with no previous injuries:
-   age 30: load 2 = 6.6%, load 4 = 25.0%.  age 20: load 2 = 9.4%, load 4 = 5.0%.
-   Intervals are in outputs/q1/predicted_probs.csv. Point to the figure.
-P3 PREVIOUS INJURIES: odds ratio per extra injury, holding age and load fixed.
-P4 WHAT IS SURPRISING. Position, BMI and minutes showed no clear association. Why might minutes not
-   matter? (Injured players also miss games.) Say the data cannot confirm it.
-P5 LIMITS. Observational, so no causal claim: clubs may set load using what they know of a player's
-   fitness. Do NOT call high load protective for young players: the 20-year-old interval includes 1,
-   and Ian's under-23 check gives 0.77 (0.46, 1.28).
--->
 
-```{r q1-or-table}
-knitr::kable(data.frame(or_tab$effect, sprintf("%.2f", or_tab$OR),
-                        sprintf("(%.2f, %.2f)", or_tab$lower, or_tab$upper)),
-             col.names = c("Comparison", "Odds ratio", "95\\% CI"), align = "lrr",
-             booktabs = TRUE, escape = FALSE,
-             caption = "Odds ratios for injury from the final model, with 95\\% profile likelihood intervals.")
-```
+**The association between training load and injury depends on age** (Table \ref{tab:q1-or}). At age 20 we found no clear association, because the interval for the odds ratio includes 1. By age 30, each extra load level was associated with `r f2(or_tab$OR[or_tab$effect == "One level higher training load, at age 30"])` times the odds of injury, and by age 34 with `r f2(or_tab$OR[or_tab$effect == "One level higher training load, at age 34"])` times. Figure \ref{fig:q1-risk} shows this as probabilities. For a 30-year-old with no previous injuries, the estimated probability of injury was `r risk(30, 2)` at load 2 and `r risk(30, 4)` at load 4. For a 20-year-old it was `r risk(20, 2)` and `r risk(20, 4)`, with overlapping intervals.
 
-```{r q1-risk-figure, out.width = "68%", fig.cap = "Fitted probability of injury by age for a player with no previous injuries, at training loads 2, 3 and 4. Shaded bands are 95\\% confidence intervals."}
-knitr::include_graphics(file.path(getwd(), "outputs/q1/predicted_risk.png"))
+Each previous injury was associated with `r f2(or_tab$OR[or_tab$effect == "One more previous injury"])` times the odds of injury, for players of the same age and load. More surprisingly, minutes played showed no clear association, although more playing time means more exposure. Injured players may simply miss matches, but the data do not record when injuries happened, so we cannot check this.
+
+These are associations only: clubs may set loads according to fitness, so we cannot conclude that lowering loads would prevent injuries. The interaction also relies partly on the few players at extreme loads. Among the `r sub("Training loads 2 to 4 only")$n` players at loads 2 to 4 it had the same direction but was weaker and no longer significant at the 5% level (`r pv(sub("Training loads 2 to 4 only")$p)`).
+
+```{r q1-results, results = "asis"}
+keep  <- !grepl("^Five years", or_tab$effect)
+t_or  <- tab(data.frame(c("Load +1 at age 20", "Load +1 at age 25", "Load +1 at age 30", "Load +1 at age 34", "Previous injuries +1"),
+                        f2(or_tab$OR[keep]), sprintf("%.2f to %.2f", or_tab$lower[keep], or_tab$upper[keep])),
+             c("Comparison", "Odds ratio", "95\\% CI"), "lrr")
+f_risk <- paste0("\\includegraphics[width=\\linewidth]{", file.path(getwd(), "outputs/q1/predicted_risk.png"), "}")
+side_by_side(panel("0.44", "table", "Odds ratios for injury from the final model (profile likelihood intervals).", "tab:q1-or", t_or),
+             panel("0.53", "figure", "Estimated probability of injury with no previous injuries, with 95\\% confidence bands.", "fig:q1-risk", f_risk))
 ```
 
 ## Model fit and diagnostics
-<!-- (B) HL, calibration, influence, club random effect, GK sensitivity (q1_03, q1_04). -->
+<!-- IAN: 4-5 sentences on fit, residuals and robustness. A draft is ready in the private notes repo. -->
