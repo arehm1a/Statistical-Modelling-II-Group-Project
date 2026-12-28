@@ -23,6 +23,6 @@ From the project root: `source("code/ian_q1/w04_week4_interactions_and_fit.R")` 
 Week 9 (proportional odds, matched pairs) does not apply to a binary player-level outcome; Q2 and Q3 use it.
 
 ## Cautions for the write-up
-- **Hosmer–Lemeshow** depends on the number of groups (significant with 10, not with 8, 12 or 15). The misfit is in the lowest-risk decile: young players on high load.
-- **Extremes of the interaction:** the linear age x load term implies load is *protective* for players under about 21, but under-23s alone show no clear association (CI includes 1). Report "not associated", not "protective".
+- **Hosmer–Lemeshow** depends on the number of groups (significant with 10, not with 8, 12 or 15). The largest gap is in the lowest-risk decile (9 injuries, 3.5 expected). No single group of players clearly explains it: young players on high load are 27 of its 63 players and goalkeepers are 6. Report the misfit as sensitive to the grouping.
+- **Extremes of the interaction:** the clear positive load association starts at age 26 (the CI includes 1 from age 19 to 25). The model's odds ratios are below 1 for the youngest players, and so is the separate under-23 estimate (0.77, CI 0.46 to 1.28). Report the association in young players as "uncertain", not "protective".
 - **Clubs:** the club variance is 0 (singular fit), so clustering does not change the Q1 conclusions.

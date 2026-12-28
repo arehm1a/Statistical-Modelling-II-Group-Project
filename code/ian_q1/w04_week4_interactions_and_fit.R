@@ -21,8 +21,8 @@ cat("AIC of main-effects model:", round(AIC(main), 2), "\n")
 # Principle of hierarchy: age and training_load stay as main effects because
 # their interaction is in the model.
 final <- m_final_raw            # injured ~ age * training_load + prev_injuries
-summary(final)
-anova(final, test = "Chisq")    # sequential analysis of deviance
+print(summary(final))
+print(anova(final, test = "Chisq"))    # sequential analysis of deviance
 
 # ---- 3. Goodness of fit ------------------------------------------------------------
 # The residual deviance is NOT a valid GOF test for ungrouped binary data
@@ -37,14 +37,18 @@ hl_by_g <- t(sapply(c(8, 10, 12, 15), function(g) c(g = g, hl_test(final, g = g)
 print(round(hl_by_g, 3))
 
 # Where is the misfit? The lowest-risk decile has more injuries than expected.
-# These are mainly young players on high load with no previous injuries: the
-# linear interaction extrapolates a *protective* load effect for young players.
+# No single group of players clearly explains this: players aged 22 or under on
+# load 4-5 are 27 of its 63 players (4 of its 9 injuries), and goalkeepers are 6
+# (1 injury). Report the misfit as sensitive to the grouping (see hl_by_g above).
 p_hat <- fitted(final)
 low <- q1[p_hat <= quantile(p_hat, 0.1), ]
 cat("Lowest-risk decile: observed", sum(low$injured), "injuries, expected",
     round(sum(p_hat[p_hat <= quantile(p_hat, 0.1)]), 2), "\n")
 print(table(training_load = low$training_load))
 print(summary(low$age))
+low_groups <- list(young_high_load = low$age <= 22 & low$training_load >= 4,
+                   goalkeepers     = low$gk == 1)
+print(sapply(low_groups, function(k) c(players = sum(k), injured = sum(low$injured[k]))))
 
 # Check the load association separately in younger and older players
 for (grp in c("under23", "23plus")) {
@@ -54,9 +58,9 @@ for (grp in c("under23", "23plus")) {
       " 95% CI:", round(exp(confint.default(m)["training_load", ]), 2), "\n")
 }
 # Conclusion: no clear load association in under-23s (CI includes 1), a clear
-# positive association in players 23+. Report that load is not associated with
-# injury in younger players, NOT that it is protective: the model's ORs below 1
-# at ages 18-20 are an artefact of the linear interaction.
+# positive association in players 23+. Report the load association in younger
+# players as UNCERTAIN: both this estimate and the model's ORs at the youngest
+# ages are below 1, but the evidence is weak. Do not call high load protective.
 
 br <- binned_residuals(final, n_bins = 20)
 cat("Bins outside +/- 2 SE:", sum(abs(br$mean_resid) > br$se2), "of", nrow(br), "\n")
@@ -103,7 +107,18 @@ or_ages <- t(sapply(c(18, 20, 23, 25, 28, 30, 33), function(a) {
 colnames(or_ages) <- c("age", "OR_per_load_point", "lower95", "upper95")
 print(round(or_ages, 2))
 write.csv(round(or_ages, 3), file.path(wk_out, "w04_load_or_by_age.csv"), row.names = FALSE)
-# Report the ages 25+ rows; below about 23 the CI includes 1 (see section 3).
+
+# At which ages does the 95% CI include 1? (Every whole year from 17 to 36)
+or_all <- t(sapply(17:36, function(a) {
+  L <- setNames(rep(0, length(b)), names(b))
+  L[c("training_load", "age:training_load")] <- c(1, a)
+  c(age = a, or_lincomb(final, L))
+}))
+incl1 <- or_all[, "lower"] <= 1 & or_all[, "upper"] >= 1
+cat("95% CI for the load OR includes 1 at ages", min(or_all[incl1, "age"]), "to",
+    max(or_all[incl1, "age"]), "| players aged 17-18:", sum(q1$age <= 18), "\n")
+# The CI includes 1 from age 19 to 25, so the clear positive association starts at
+# age 26. At ages 17-18 the CI is just below 1, but only 30 players are that young.
 
 # (b) Crossover age: where the load-injury association changes sign
 #     solve b_load + b_int * age = 0  =>  age* = -b_load / b_int

@@ -10,27 +10,27 @@ library(MASS)   # profile-likelihood confidence intervals for GLMs
 # ---- 1. Full main-effects model ---------------------------------------------------
 full <- glm(injured ~ age + training_load + prev_injuries + minutes_played + bmi + position,
             family = binomial, data = q1)
-summary(full)                                    # Wald z-tests
+print(summary(full))                             # Wald z-tests
 null <- glm(injured ~ 1, family = binomial, data = q1)
-lrt(null, full)                                  # LRT against the null model
+print(lrt(null, full))                           # LRT against the null model
 
 # ---- 2. Variable selection --------------------------------------------------------
-drop1(full, test = "Chisq")                      # LRT for each term
+print(drop1(full, test = "Chisq"))               # LRT for each term
 step_fit <- step(full, direction = "backward", trace = 1)   # AIC cross-check
-formula(step_fit)
+print(formula(step_fit))
 
 main <- glm(injured ~ age + training_load + prev_injuries, family = binomial, data = q1)
-lrt(main, full)        # joint LRT: drop minutes, BMI and position together
+print(lrt(main, full)) # joint LRT: drop minutes, BMI and position together
 
 # ---- 3. Functional form: is a linear term on the logit scale adequate? -----------
-lrt(main, glm(injured ~ age + factor(training_load) + prev_injuries,
-              family = binomial, data = q1))     # training load as factor
-lrt(main, glm(injured ~ age + training_load + factor(prev_injuries),
-              family = binomial, data = q1))     # previous injuries as factor
+print(lrt(main, glm(injured ~ age + factor(training_load) + prev_injuries,
+                    family = binomial, data = q1)))   # training load as factor
+print(lrt(main, glm(injured ~ age + training_load + factor(prev_injuries),
+                    family = binomial, data = q1)))   # previous injuries as factor
 
 # ---- 4. Wald vs LRT (week 3: they need not agree) ----------------------------------
-summary(main)$coefficients
-drop1(main, test = "Chisq")
+print(summary(main)$coefficients)
+print(drop1(main, test = "Chisq"))
 
 # ---- 5. Odds ratios with 95% confidence intervals ----------------------------------
 or_table <- cbind(OR = exp(coef(main)), exp(confint.default(main)), exp(confint(main)))
