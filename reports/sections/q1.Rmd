@@ -33,7 +33,7 @@ tab <- function(d, names, align) paste(knitr::kable(d, format = "latex", booktab
 # Analysis 1: Player characteristics and injury risk
 
 ## Data
-<!-- IAN: 3-4 sentences + the age by load table. A draft is ready in the private notes repo. -->
+The data cover `r key["n"]` players from `r key["clubs"]` clubs. The response is whether a player was injured during the season; `r key["injured"]` (`r f1(100 * key["injured"] / key["n"])`%) were. We considered age, training load (scored 1 to 5), previous injuries, position, body mass index and minutes played. The percentage injured rose steadily with previous injuries, from `r f1(prev$rate[1])`% of players with none to `r f1(prev$rate[5])`% of the `r prev$n[5]` players with four. It also rose with age among players on loads 4 to 5, from `r f1(eda$rate_high[1])`% to `r f1(eda$rate_high[4])`%, but not among those on loads 1 to 2 (Table \ref{tab:q1-eda}). The oldest groups are small, so their percentages are imprecise.
 
 ## Model and justification
 
@@ -73,4 +73,15 @@ side_by_side(panel("0.44", "table", "Odds ratios for injury from the final model
 ```
 
 ## Model fit and diagnostics
-<!-- IAN: 4-5 sentences on fit, residuals and robustness. A draft is ready in the private notes repo. -->
+```{r q1-fit-numbers, include = FALSE}
+hl10    <- hl[hl$groups == 10, ]
+other_p <- min(hl$p[hl$groups != 10])
+extra   <- read.csv("outputs/q1/selection_addback.csv")
+old_gk  <- sum(players$position == "GK" & players$age > 27)
+outf    <- sub("Outfield players only")
+number_word <- c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+# The text says the club variance is zero and only the goalkeeper term passed: stop if not
+stopifnot(key["club_variance"] < 1e-6, extra$added[extra$p < 0.05] == "gk*age_c")
+```
+
+We checked fit with the Hosmer--Lemeshow test, which compares observed and expected injuries in groups of players with similar estimated risk. With 10 groups there was evidence of poor fit (statistic `r f1(hl10$HL)` on `r hl10$df` df, `r pv(hl10$p)`), but not with 8, 12 or 15 groups (p = `r f2(other_p)` or higher). In a binned residual plot, `r key["bins_out"]` of `r key["bins"]` bins fell outside the approximate 95% limits, but `r key["bins_out_none"]` of these had no injuries, where the limits shrink to zero. The age by load interaction barely changed without the five most influential players, and the estimated variance between clubs was zero. Giving goalkeepers their own age association improved the fit (LRT = `r f2(key["gk_LRT"])`, `r key["gk_df"]` df, `r pv(key["gk_p"])`). We did not add it, because it was the only one of `r number_word[nrow(extra)]` extra checks below 5% and rests on `r old_gk` goalkeepers older than 27. The interaction remained when goalkeepers were excluded (`r pv(outf$p)`).
