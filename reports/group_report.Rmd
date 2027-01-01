@@ -30,15 +30,8 @@ source("code/00_setup.R")
 ```{r child = 'reports/sections/q2.Rmd'}
 ```
 
-# Analysis 3: Venue, opponent strength and goals
-
-<!-- Q3: How are venue and opponent strength associated with Ashford's goals scored and conceded, and how large is the home advantage when each opponent is used as its own control?
-     Owners: TBC. Suggested structure: create reports/sections/q3.Rmd and include it like Q1. -->
-
-## Data
-## Model and justification
-## Results
-## Model fit and diagnostics
+```{r child = 'reports/sections/q3.Rmd'}
+```
 
 # Conclusions and limitations
 
@@ -50,7 +43,7 @@ Shared workspace: <https://github.com/arehm1a/Statistical-Modelling-II-Group-Pro
 
 ```{r appendix-files, echo = FALSE, results = "asis"}
 # Print every script used, so the appendix reproduces all results
-for (f in c("code/00_setup.R", sort(list.files(c("code/q1", "code/q2"), full.names = TRUE)))) {
+for (f in c("code/00_setup.R", sort(list.files(c("code/q1", "code/q2", "code/q3"), full.names = TRUE)))) {
   cat("\n\n**", f, "**\n\n```r\n", paste(readLines(f), collapse = "\n"), "\n```\n", sep = "")
 }
 ```
