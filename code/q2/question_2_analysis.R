@@ -1,6 +1,4 @@
 # MTH6134 group analysis: player training load
-# Week 9: proportional odds; Week 3: nested likelihood-ratio tests
-# Run from the extracted project folder.
 library(MASS)
 players <- read.csv("data/league_players.csv")
 
@@ -34,7 +32,7 @@ barplot(t(prop.table(table(players$position, players$load), 1)),
         xlab = "Position", ylab = "Proportion", legend.text = 1:5)
 dev.off()
 
-# Week 9: proportional odds logistic regression.
+# Proportional odds logistic regression.
 # Include position, minutes and team as planned adjustments.
 # Age, BMI and prior injuries are additional candidate predictors.
 load.full <- polr(load ~ position + minutes_k + team + age5 +
@@ -142,7 +140,7 @@ axis(1, at = 1:4, labels = rownames(time.cpr))
 points(1:4, high.time[, 2], pch = 17, col = "#C06127")
 dev.off()
 
-# Week 9: fitted category probabilities for illustrative player profiles.
+# Fitted category probabilities for illustrative player profiles.
 new.players <- data.frame(position = c("DEF", "DEF"), minutes_k = c(0, 0),
                           team = c("Ashford United", "Longton City"))
 new.pr <- predict(load.final, new.players, type = "probs")
