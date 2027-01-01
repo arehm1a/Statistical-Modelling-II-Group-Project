@@ -1,0 +1,31 @@
+Position-by-playing-time interaction LRT (stat, df, p): (np.float64(3.6364691244039022), 3, np.float64(0.30348906069898496))
+Joint high-load table:
+ position quartile  n  threshold  observed  fitted  abs_difference
+     DEF       Q1 30          3    0.2000  0.1958          0.0042
+     DEF       Q2 51          3    0.3137  0.2402          0.0735
+     DEF       Q3 72          3    0.3611  0.3400          0.0212
+     DEF       Q4 63          3    0.3968  0.4256          0.0288
+     FWD       Q1 62          3    0.2903  0.2957          0.0054
+     FWD       Q2 42          3    0.2619  0.3759          0.1140
+     FWD       Q3 24          3    0.4167  0.4864          0.0697
+     FWD       Q4  8          3    0.8750  0.6735          0.2015
+      GK       Q1  1          3    1.0000  0.3636          0.6364
+      GK       Q2  6          3    0.1667  0.3110          0.1443
+      GK       Q3  8          3    0.1250  0.3698          0.2448
+      GK       Q4 47          3    0.5745  0.4961          0.0783
+     MID       Q1 63          3    0.3016  0.2686          0.0330
+     MID       Q2 55          3    0.3818  0.3605          0.0214
+     MID       Q3 51          3    0.3725  0.4098          0.0373
+     MID       Q4 37          3    0.5405  0.5239          0.0166
+Joint maximum cumulative discrepancy n >= 20: 0.11401882694408
+Joint maximum cumulative discrepancy n < 20: 0.6364088974676808
+Club maximum cumulative discrepancy: {'team': 'Yorwick United', 'n': 28, 'threshold': 3, 'observed': 0.17857142857142858, 'fitted': 0.3262476536140798, 'abs_difference': 0.14767622504265124}
+Raw club high-load:
+           team  n  threshold  observed   fitted  abs_difference
+Ashford United 25          3      0.28 0.257206        0.022794
+  Longton City 25          3      0.60 0.587978        0.012022
+Player-only AIC: ordinal 1716.0753063239458 nominal 1722.6644660839302 nominal convergence: True max abs gradient 6.799133664969759e-07
+DEF nominal cumulative-logit changes from 1500 to 3500 minutes: [-1.679 -1.463 -1.241 -1.74 ]
+FWD nominal cumulative-logit changes from 1500 to 3500 minutes: [-2.042 -1.658 -1.167 -1.536]
+GK nominal cumulative-logit changes from 1500 to 3500 minutes: [-1.788 -1.609 -1.308 -1.737]
+MID nominal cumulative-logit changes from 1500 to 3500 minutes: [-1.9   -1.568 -1.173 -1.594]
