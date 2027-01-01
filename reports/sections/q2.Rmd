@@ -1,0 +1,109 @@
+<!-- Q2 SECTION (child of group_report.Rmd). Every number is read from outputs/q2/, saved by
+     code/q2/q2_analysis.R, never typed in by hand. -->
+
+```{r q2-setup, include = FALSE}
+q2_read <- function(f) read.csv(file.path("outputs/q2", f))
+q2k      <- with(q2_read("q2_numbers.csv"), setNames(value, name))
+q2_eda   <- q2_read("q2_eda.csv");          q2_num   <- q2_read("q2_eda_numeric.csv")
+q2_sel   <- q2_read("q2_selection.csv");    q2_ext   <- q2_read("q2_extra_terms.csv")
+q2_or    <- q2_read("q2_odds_ratios.csv");  q2_prob  <- q2_read("q2_probabilities.csv")
+q2_po    <- q2_read("q2_po_tests.csv");     q2_pos   <- q2_read("q2_position_by_model.csv")
+q2_fit   <- q2_read("q2_fit_tests.csv");    q2_club  <- q2_read("q2_clubs.csv")
+q2_rob   <- q2_read("q2_robustness.csv");   q2_shuf  <- q2_read("q2_club_shuffle.csv")
+q2_drop  <- q2_read("q2_dropped_terms.csv"); q2_ashc <- q2_read("q2_ashford_checks.csv")
+q2_cut   <- q2_read("q2_position_by_cutoff.csv"); q2_pm <- q2_read("q2_eda_position_by_minutes.csv")
+q2_pair  <- q2_read("q2_position_pairs.csv")
+
+f0 <- function(x) sprintf("%.0f", x)
+f1 <- function(x) sprintf("%.1f", x)
+f2 <- function(x) sprintf("%.2f", x)
+f3 <- function(x) sprintf("%.3f", x)
+cm <- function(x) format(round(x), big.mark = ",")
+pv <- function(p) gsub(" ", "\u00a0",                               # no line break inside "p = 0.15"
+                       ifelse(p < 0.001, "p < 0.001",
+                              ifelse(p < 0.1, sprintf("p = %.3f", p), sprintf("p = %.2f", p))))
+row1 <- function(d, ok) { r <- d[ok, ]; stopifnot(nrow(r) == 1); r }
+eda2 <- function(g) row1(q2_eda, q2_eda$group == g)
+rob2 <- function(ch) row1(q2_rob, q2_rob$check == ch)
+po2  <- function(t) pv(row1(q2_po, q2_po$data == "all" & q2_po$term == t)$p)
+lrt2 <- function(t) { r <- row1(q2_sel, q2_sel$term == t)
+  sprintf("%.2f, %d df, %s", r$LRT, r$df, pv(r$p)) }
+or2  <- function(e) { r <- row1(q2_or, q2_or$effect == e)
+  sprintf("%.2f (95%% CI %.2f to %.2f)", r$OR, r$lower, r$upper) }
+# Share on load 1 or 2 among players with similar minutes, and position tests allowing for six comparisons
+low2  <- function(pos, m) row1(q2_pm, q2_pm$position == pos & q2_pm$minutes == m)$low
+pair2 <- function(cmp) row1(q2_pair, q2_pair$comparison == cmp)$p_holm
+prob2 <- function(pos, m) { r <- row1(q2_prob, q2_prob$position == pos & q2_prob$minutes == m)
+  sprintf("%.0f%% (%.0f%% to %.0f%%)", r$p, r$lower, r$upper) }
+# Forwards minus defenders at 2,500 minutes, in percentage points, from either model
+free2 <- "Free at each cut-off"; same2 <- "Same odds ratio at each cut-off"
+gap2 <- function(outcome, model) row1(q2_pos, q2_pos$position == "FWD" &
+                                        q2_pos$outcome == outcome & q2_pos$model == model)
+ci2  <- function(r) base::sub("^-([0-9]+)", "$-\\1$", sprintf("%.0f to %.0f", r$lower, r$upper))
+low_free <- gap2("Load 3 or more", free2)
+hi_free  <- gap2("Load 4 or 5", free2); hi_same <- gap2("Load 4 or 5", same2)
+ashf  <- row1(q2_club, q2_club$club == "Ashford United")
+fit10 <- row1(q2_fit, q2_fit$groups == 10)
+club3 <- q2k[c("club_p_boot", "re_p_boot", "club_p_shuffle")]      # the three checked club tests
+worst <- max(q2_shuf$p[q2_shuf$left_out != "None"])                # leaving out one club
+others <- q2_num$variable != "minutes_played"
+# Stop if the results no longer support the wording below
+stopifnot(
+  q2_sel$action == c("dropped", "dropped", "dropped", "kept", "kept"),
+  q2_sel$term[1:3] == c("Body mass index", "Age", "Previous injuries"),
+  q2_ext$p > 0.2, nrow(q2_ext) == 5, abs(q2_num$spearman_with_load[others]) < 0.07,
+  q2k["pos_unadj_p"] > 0.05, q2_or$lower[q2_or$effect %in% c("MID", "FWD", "minutes")] > 1,
+  q2_or$lower[q2_or$effect == "GK"] < 1, q2_drop$lower < 1, q2_drop$upper > 1,
+  low_free$lower > 0, hi_free$lower < 0, hi_same$lower > 0, sum(q2_cut$p_holm < 0.05) == 1,
+  row1(q2_cut, q2_cut$p_holm < 0.05)$position == "FWD", q2_fit$p > 0.2, club3 <= 0.05, club3 > 0.03,
+  q2k["aic_club"] > q2k["aic_main"], abs(q2k["aic_re"] - q2k["aic_main"]) < 2,
+  q2k["aic_ppo"] > q2k["aic_main"], q2k[c("bins_out_fitted", "bins_out_minutes")] == 1,
+  sapply(unique(q2_pm$minutes), function(m) low2("FWD", m) < low2("DEF", m)),
+  pair2("FWD v DEF") < 0.01, pair2("MID v DEF") > 0.05, pair2("MID v DEF") < 0.06,
+  q2k["ash_n"] == 25, q2k["ash_detect_low"] < 0.4, q2k["ash_detect_high"] > 2.5,
+  q2k["club_random_ci_out"] == 0, q2k["re_sd_lo"] == 0,
+  worst > 0.05, ashf$lower < 1, ashf$upper > 1, q2k["ash_low"] == 10, q2k["ash_low_expected"] < 7,
+  q2_ashc$p_low_as_many > 0.04, q2_ashc$p_low_as_many < 0.07, q2k["clubs_low_as_unusual"] == 3,
+  q2_rob$minutes_lo > 1, q2_rob$fwd_lo > 1, rob2("Uninjured players only")$position_p > 0.05,
+  eda2("FWD")$mean_minutes == min(q2_eda$mean_minutes[1:4]))
+invisible(knitr::knit_meta_add(list(rmarkdown::latex_dependency("booktabs"),
+                                    rmarkdown::latex_dependency("graphicx"))))
+```
+
+# Analysis 2: Training load and club differences
+
+Clubs choose training loads, and Analysis 1 associated higher loads with injury in older players. We ask which characteristics are associated with load, and if clubs differ given position and playing time.
+
+**Data.** The response is weekly training load, from 1 (low) to 5 (high), for `r q2k["n"]` players in `r q2k["clubs"]` clubs. We considered position, minutes played, age, body mass index and previous injuries. High loads (4--5) rise with minutes (Table \ref{tab:q2-eda}); the last three are only weakly related (rank correlations below 0.07). Forwards play least (`r cm(eda2("FWD")$mean_minutes)` minutes on average), so we compare positions at similar minutes: in the lowest third, `r f0(low2("FWD", "Lowest third"))`% of forwards but `r f0(low2("DEF", "Lowest third"))`% of defenders are on load 1--2. Clubs have `r f0(q2k["club_raw_min"])`% to `r f0(q2k["club_raw_max"])`% of players on high loads.
+
+```{r q2-exhibits, results = "asis"}
+or_cell <- function(e) { r <- row1(q2_or, q2_or$effect == e); sprintf("%.2f (%.2f, %.2f)", r$OR, r$lower, r$upper) }
+t_eda <- paste(knitr::kable(
+  data.frame(c("Defenders", "Midfielders", "Forwards", "Goalkeepers", "Fewest minutes", "Middle third", "Most minutes"),
+             q2_eda$n, sprintf("%.0f\\%%", q2_eda$low), sprintf("%.0f\\%%", q2_eda$mid), sprintf("%.0f\\%%", q2_eda$high),
+             c("1 (baseline)", or_cell("MID"), or_cell("FWD"), or_cell("GK"), "Per 1,000 minutes:", or_cell("minutes"), "")),
+  format = "latex", booktabs = TRUE, linesep = c("", "", "", "\\midrule", "", ""), escape = FALSE, align = "lrrrrr",
+  col.names = c("Group", "Players", "1--2", "3", "4--5", "Odds ratio (95\\% CI)")), collapse = "\n")
+half <- function(width, body) paste0("\\begin{minipage}[c]{", width, "\\textwidth}\\centering\n", body, "\n\\end{minipage}")
+cat("\n\\begingroup\\makeatletter\\setlength{\\tabcolsep}{3pt}\\noindent\n",
+    half("0.60", paste0("\\def\\@captype{table}\\caption{Percentage on each load, by position and thirds of minutes, and odds ratios for a higher load (final model).}\\label{tab:q2-eda}\\vspace{3pt}\n", t_eda)),
+    "\\hfill\n",
+    half("0.375", paste0("\\includegraphics{", file.path(getwd(), "outputs/q2/q2_clubs.pdf"), "}\n\\def\\@captype{figure}\\vspace{-14pt}\\caption{The ", q2k["clubs"], " clubs, adjusted for position and minutes (95\\% intervals).}\\label{fig:q2-clubs}")),
+    "\\makeatother\\par\\endgroup\n", sep = "")
+```
+
+**Model and justification.** Load is ordered, but its steps may not be equal, so we used a proportional odds model, which gives each characteristic one odds ratio for being above any given load. From all five characteristics, we removed terms one at a time by likelihood ratio test (LRT, 5% level), dropping body mass index (LRT = `r lrt2("Body mass index")`), age (`r lrt2("Age")`) and previous injuries (`r lrt2("Previous injuries")`) and keeping position (`r lrt2("Position")`) and minutes (`r lrt2("Minutes played")`):
+
+$$\log\frac{P(Y_i > j)}{P(Y_i \le j)} = -\mu_j + \beta_1 \mathrm{MID}_i + \beta_2 \mathrm{FWD}_i + \beta_3 \mathrm{GK}_i + \beta_4 m_i, \qquad j = 1, \dots, 4,$$
+
+where $Y_i$ is load, $m_i$ minutes in thousands, $\mu_j$ cut points, and defenders the baseline. We then added clubs, as separate effects and as a random intercept (clubs varying around an average).
+
+**Results: players.** Load is associated with minutes and position, but not clearly with the other three. Each extra 1,000 minutes is associated with `r or2("minutes")` times the odds of a higher load. For a midfielder, the estimated chance of load 4 or 5 is `r prob2("MID", 1500)` at 1,500 minutes and `r prob2("MID", 3500)` at 3,500. Forwards differ clearly from defenders (Table \ref{tab:q2-eda}); midfielders are borderline (p = `r f3(pair2("MID v DEF"))`, allowing for six comparisons). At 2,500 minutes, forwards' chance of load 4 or 5 is `r f0(hi_same$difference)` percentage points higher (`r ci2(hi_same)`). This assumes one odds ratio at every load. Without that assumption, forwards are clearly less often on load 1 or 2 (`r f0(low_free$difference)` points, `r ci2(low_free)`), but the gap at load 4 or 5 is uncertain (`r f0(hi_free$difference)` points, `r ci2(hi_free)`).
+
+**Results: clubs.** There is some evidence that clubs differ, but it is fragile and does not show which ones. Three simulated tests give p = `r f3(min(club3))` to `r f3(max(club3))`, but up to `r f2(worst)` without one club. The AIC barely improves at best (`r f1(q2k["aic_re"])` against `r f1(q2k["aic_main"])`; lower is better). At 2,500 minutes, a defender's estimated chance of load 4--5 is `r f0(q2k["club_p10"])`% at a low-load club and `r f0(q2k["club_p90"])`% at a high-load one (10th, 90th percentiles); the gap may be zero.
+
+**For Ashford.** Compare players of similar position and minutes, not the whole squad. Ten of Ashford's `r q2k["ash_n"]` are on load 1--2 (about `r f0(q2k["ash_low_expected"])` expected), so check this is intended. It is only a hint: two other clubs are at least as unusual, and Ashford's odds ratio against the average club is `r f2(ashf$OR)` (`r f2(ashf$lower)` to `r f2(ashf$upper)`; Figure \ref{fig:q2-clubs}).
+
+**Model fit.** An ordinal Hosmer--Lemeshow test, comparing observed and expected loads, showed no clear misfit (p = `r f2(min(q2_fit$p))` to `r f2(max(q2_fit$p))` with 6 to 12 groups), and residuals showed no pattern. No curved or interaction term was needed (all p > 0.2). One odds ratio at every load suits minutes (`r po2("mins1000")`) but is doubtful for position (`r po2("position")`). Relaxing this did not improve the AIC (`r f1(q2k["aic_ppo"])`), so we kept the simpler model.
+
+**Limitations.** The minutes result held in every check; position was borderline for uninjured players (`r pv(rob2("Uninjured players only")$position_p)`). One season of observational data cannot show whether load or minutes comes first, clubs may score load differently, and a squad of `r q2k["ash_n"]` can show only large differences from other clubs.

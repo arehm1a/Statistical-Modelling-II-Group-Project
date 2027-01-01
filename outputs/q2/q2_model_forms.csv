@@ -1,0 +1,6 @@
+"model","AIC"
+"Cumulative, logit",1716.07530632395
+"Cumulative, probit",1716.17982836475
+"Cumulative, cloglog",1721.71695761208
+"Cumulative, loglog",1722.71998497
+"Multinomial logit (order ignored)",1722.66447257097

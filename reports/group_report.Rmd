@@ -27,15 +27,8 @@ source("code/00_setup.R")
 ```{r child = 'reports/sections/q1.Rmd'}
 ```
 
-# Analysis 2: Training load and club differences
-
-<!-- Q2 (wording to confirm): Which player characteristics are associated with training load, and do clubs differ in the training loads they set once position and playing time are taken into account?
-     Owners: TBC. Suggested structure: create reports/sections/q2.Rmd and include it like Q1. -->
-
-## Data
-## Model and justification
-## Results
-## Model fit and diagnostics
+```{r child = 'reports/sections/q2.Rmd'}
+```
 
 # Analysis 3: Venue, opponent strength and goals
 
@@ -57,7 +50,7 @@ Shared workspace: <https://github.com/arehm1a/Statistical-Modelling-II-Group-Pro
 
 ```{r appendix-files, echo = FALSE, results = "asis"}
 # Print every script used, so the appendix reproduces all results
-for (f in c("code/00_setup.R", sort(list.files("code/q1", full.names = TRUE)))) {
+for (f in c("code/00_setup.R", sort(list.files(c("code/q1", "code/q2"), full.names = TRUE)))) {
   cat("\n\n**", f, "**\n\n```r\n", paste(readLines(f), collapse = "\n"), "\n```\n", sep = "")
 }
 ```

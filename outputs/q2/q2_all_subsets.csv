@@ -1,0 +1,33 @@
+"terms","AIC","BIC"
+"Position + Minutes played + Previous injuries",1716.03159157874,1755.89906688109
+"Position + Minutes played",1716.07530632395,1751.51306214826
+"Position + Minutes played + Age",1716.44168924705,1756.30916454941
+"Position + Minutes played + Age + Previous injuries",1716.48225851697,1760.77945329736
+"Position + Minutes played + Body mass index + Previous injuries",1716.78926830193,1761.08646308232
+"Position + Minutes played + Body mass index",1716.88766055363,1756.75513585599
+"Position + Minutes played + Age + Body mass index + Previous injuries",1717.3319332551,1766.05884751353
+"Position + Minutes played + Age + Body mass index",1717.34853016067,1761.64572494106
+"Minutes played + Age",1721.50152802634,1748.07984489457
+"Minutes played + Age + Previous injuries",1721.72250776339,1752.73054410967
+"Minutes played",1721.75570163221,1743.9042990224
+"Minutes played + Previous injuries",1721.91058112981,1748.48889799805
+"Minutes played + Age + Body mass index",1722.67666965421,1753.68470600048
+"Minutes played + Body mass index",1722.8315196833,1749.40983655154
+"Minutes played + Age + Body mass index + Previous injuries",1722.84871370704,1758.28646953135
+"Minutes played + Body mass index + Previous injuries",1722.94033670469,1753.94837305096
+"Position",1747.79786824296,1778.80590458923
+"Previous injuries",1747.8385338643,1769.9871312545
+"None",1747.87105157269,1765.58992948485
+"Position + Age",1747.90230428339,1783.3400601077
+"Age",1747.97604722492,1770.12464461511
+"Age + Previous injuries",1747.98242516219,1774.56074203043
+"Position + Previous injuries",1748.08997848186,1783.52773430617
+"Position + Age + Previous injuries",1748.24669296099,1788.11416826334
+"Body mass index + Previous injuries",1748.85868764133,1775.43700450956
+"Position + Body mass index",1748.92951103625,1784.36726686056
+"Body mass index",1748.94039459013,1771.08899198033
+"Age + Body mass index + Previous injuries",1749.0713677879,1780.07940413418
+"Position + Age + Body mass index",1749.10589665538,1788.97337195773
+"Age + Body mass index",1749.11720609625,1775.69552296448
+"Position + Body mass index + Previous injuries",1749.18074786469,1789.04822316704
+"Position + Age + Body mass index + Previous injuries",1749.4068318276,1793.704026608
