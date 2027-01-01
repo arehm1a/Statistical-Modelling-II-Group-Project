@@ -5,7 +5,7 @@
 #
 # Run from the project root: source("code/q2/q2_main.R", echo = TRUE)   (three to four minutes)
 # Makes every Q2 number, table and figure in the report, saved in outputs/q2/.
-# Further checks are in code/q2_extra/q2_extra_checks.R. Lines starting "# ->" say what each step showed.
+# Further checks are in code/q2_original/q2_extra_checks.R. Lines starting "# ->" say what each step showed.
 #
 #   1 Data   2 Exploratory analysis   3 Model selection   4 Results for players
 #   5 Is one odds ratio enough?   6 Goodness of fit   7 Clubs   8 Robustness   9 Ashford
