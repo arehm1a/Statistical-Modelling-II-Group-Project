@@ -1,0 +1,164 @@
+<!-- Q3 SECTION (child of group_report.Rmd). Every number is read from outputs/q3/, saved by
+     code/q3/q3_analysis.R, never typed in by hand. The raw matches in Figure 1 come from
+     data/ashford_matches.csv. Figure 1, and the gap in goals at home, build on Luangj's
+     goals-scored work (code/q3/q3_01_goals_scored.R). -->
+
+```{r q3-setup, include = FALSE}
+q3_read <- function(f) read.csv(file.path("outputs/q3", f))
+q3k       <- with(q3_read("key_numbers.csv"), setNames(value, name))
+q3_eda    <- q3_read("eda.csv");               q3_band  <- q3_read("eda_by_strength.csv")
+q3_sel    <- q3_read("selection.csv");         q3_main  <- q3_read("main_results.csv")
+q3_rr     <- q3_read("rate_ratios.csv");       q3_own   <- q3_read("own_control.csv")
+q3_fit    <- q3_read("fit_checks.csv");        q3_sep   <- q3_read("separate_models.csv")
+q3_exp    <- q3_read("expected_goals.csv");    q3_match <- q3_read("match_chances.csv")
+q3_str    <- q3_read("strength_tests.csv");    q3_range <- q3_read("influence_range.csv")
+q3_curve  <- q3_read("strength_curve.csv")
+q3_tables <- q3_read("rank_random_tables.csv")
+
+g0 <- function(x) sprintf("%.0f", x)
+g1 <- function(x) sprintf("%.1f", x)
+g2 <- function(x) sprintf("%.2f", x)
+# \u00a0 is a space that cannot break across lines
+p3 <- function(p) base::gsub(" ", "\u00a0", ifelse(p < 0.001, "p < 0.001",
+                         ifelse(p < 0.1, sprintf("p = %.3f", p), sprintf("p = %.2f", p))))
+one3 <- function(d, ok) { r <- d[ok, ]; stopifnot(nrow(r) == 1); r }
+ed3  <- function(y, h) one3(q3_eda, q3_eda$response == paste0("goals_", y) & q3_eda$home == h)
+ven3 <- function(y) one3(q3_main, q3_main$association == "home v away, same opponent" & q3_main$outcome == y)
+str3 <- function(y) one3(q3_main, q3_main$association == "opponent five places lower" & q3_main$outcome == y)
+rr3  <- function(m, term, d) one3(q3_rr, q3_rr$model == m & q3_rr$term == term & q3_rr$data == d)
+fc3  <- function(m) one3(q3_fit, q3_fit$model == m)
+shuf3 <- function(m) one3(q3_str, q3_str$model == m)
+lrt3 <- function(t) { r <- one3(q3_sel, q3_sel$term == t); sprintf("%.2f, %d df, %s", r$LRT, r$df, p3(r$p)) }
+eg3  <- function(h, side) g1(one3(q3_exp, q3_exp$rank == 12 & q3_exp$home == h & q3_exp$side == side)$mean)
+pts3 <- function(h) { r <- one3(q3_match, q3_match$rank == 12 & q3_match$home == h)
+  sprintf("%.1f (%.1f to %.1f)", r$points, r$points_lo, r$points_hi) }
+band3 <- function(y, b, h) one3(q3_band, q3_band$response == y & q3_band$band == b & q3_band$home == h)
+bands <- unique(q3_band$band)
+joint_range <- one3(q3_range, q3_range$model == "joint")
+curve3 <- function(d) one3(q3_curve, q3_curve$data == d & q3_curve$curve == "shared")
+no8   <- one3(q3_own, q3_own$model == "joint_no8pair")
+scored_total <- sum(q3_eda$total[q3_eda$response == "goals_scored"])
+joint_tables <- q3_tables[q3_tables$model == "joint", ]
+q3_paired <- q3_read("paired_differences.csv")
+gap3 <- function(y) one3(q3_paired, q3_paired$outcome == y & q3_paired$data == "all")
+fc3j <- one3(q3_fit, q3_fit$model == "joint")
+q3_m <- read.csv("data/ashford_matches.csv")
+# Stop if the results no longer support the wording below
+stopifnot(
+  # Data: the saved results match the raw matches, home better in every band, one outlier
+  nrow(q3_m) == q3k["n"], sum(q3_m$goals_scored) == scored_total,
+  # Most scored against the bottom eight, most conceded to the top eight, at each venue
+  sapply(0:1, function(h) sapply(bands[1:2], function(b) band3("goals_scored", "17-24", h)$mean > band3("goals_scored", b, h)$mean)),
+  sapply(0:1, function(h) sapply(bands[2:3], function(b) band3("goals_conceded", "1-8", h)$mean > band3("goals_conceded", b, h)$mean)),
+  q3k["better"] + q3k["same"] + q3k["worse"] == q3k["opponents"], str3("scored")$lo > 1,
+  # About half the goals conceded; the two gaps add up to the goal difference
+  abs(1 / ven3("joint")$est - 0.5) < 0.02,
+  abs(gap3("scored")$mean - gap3("conceded")$mean - ven3("goal_difference")$est) < 0.001,
+  # (bands: top, middle and bottom opponents)
+  sapply(bands, function(b) band3("goals_scored", b, 1)$mean > band3("goals_scored", b, 0)$mean),
+  sapply(bands, function(b) band3("goals_conceded", b, 1)$mean < band3("goals_conceded", b, 0)$mean),
+  ed3("scored", 1)$max == 8, ed3("scored", 0)$max == 3, q3_eda$max[q3_eda$response == "goals_conceded"] <= 3,
+  # Model selection: what was dropped and kept, and why the line for strength is a judgement
+  q3_sel$p[q3_sel$term %in% c("Venue", "Strength")] < 0.05,
+  q3_sel$p[q3_sel$term %in% c("Venue by strength", "Separate sizes for scored and conceded")] > 0.05,
+  curve3("all")$p < 0.05, q3k["curve_best_p_adjusted"] > 0.05, curve3("without_8_0")$p > 0.05,
+  q3_sep$AIC_negbin > q3_sep$AIC,
+  # Venue: clear together and for goals scored, borderline for goals conceded
+  ven3("joint")$exact_lo > 1, ven3("scored")$exact_lo > 1, ven3("conceded")$exact_hi > 1,
+  ven3("conceded")$p > 0.05, ven3("conceded")$p < 0.1, ven3("goal_difference")$lo > 0,
+  # Strength: clear together, fairly well supported for conceded, not established for scored
+  str3("joint")$p < 0.01, str3("conceded")$p < 0.05, shuf3("conceded")$shuffle_p_without_8_0_pair < 0.05,
+  str3("scored")$p < 0.05, shuf3("scored")$shuffle_p_without_8_0_pair > 0.05,
+  rr3("scored", "five_places", "without_8_0_pair")$lo < 1,
+  # Fit, influence and limitations
+  fc3j$outside2 <= 0.05 * fc3j$n, abs(fc3("scored")$dispersion - 1) < 0.05, fc3("conceded")$p_two_sided < 0.05,
+  q3k["cook8"] > 5 * q3k["cook_next"], joint_range$home_includes_1 == 0,
+  no8$exact_lo > 1, rr3("joint", "five_places", "without_8_0_pair")$lo > 1,
+  joint_tables$interval_excludes_none > 0.99)
+invisible(knitr::knit_meta_add(list(rmarkdown::latex_dependency("booktabs"),
+                                    rmarkdown::latex_dependency("graphicx"))))
+```
+
+# Analysis 3: Venue, opponent strength and goals
+
+Goals decide results, so Ashford needs to know what to expect from each venue and opponent. We ask how venue and opponent strength are associated with goals scored and conceded, and how large the home advantage is. Each opponent was met once at home and once away, so each can act as its own control.
+
+**Data.** The responses are goals scored and conceded in `r g0(q3k["n"])` matches against `r g0(q3k["opponents"])` opponents. Strength is their final rank (1 is strongest). Home averages were better throughout (Table \ref{tab:q3-data}). Ashford conceded most to the top eight and scored most against the bottom eight, with an 8--0 win over the bottom club (Figure \ref{fig:q3-goals}).
+
+```{r q3-figure, include = FALSE}
+# Goals in every match, with the joint model's expected goals. The model is a straight line on the log
+# scale, so its saved values at ranks 1 and 24 give the whole line; the value at rank 12 checks this.
+q3_line <- function(h, s) {
+  e <- q3_exp[q3_exp$home == h & q3_exp$side == s, ]; e <- e[order(e$rank), ]
+  f <- function(x) exp(approx(e$rank[c(1, 3)], log(e$mean[c(1, 3)]), x)$y)
+  stopifnot(e$rank == c(1, 12, 24), abs(f(12) - e$mean[2]) < 0.001)
+  f
+}
+q3_cols <- c("#2166ac", "#b2182b")                                       # away, home
+pdf("reports/q3_goals.pdf", width = 3.15, height = 2.5, pointsize = 10)
+layout(1:2, heights = c(1.5, 1.25))
+for (s in 1:0) {
+  y <- q3_m[[if (s == 1) "goals_scored" else "goals_conceded"]]
+  by_venue <- lapply(c("Away", "Home"), function(v) {
+    k <- q3_m$home_away == v; y[k][order(q3_m$opponent_rank[k])] })
+  rk <- sort(unique(q3_m$opponent_rank)); same <- by_venue[[1]] == by_venue[[2]]
+  par(mar = c(if (s == 1) 0.5 else 2.5, 2.4, 0.2, 0.2), mgp = c(1.35, 0.35, 0), tcl = -0.25, las = 1)
+  plot(NA, xlim = c(1, 24), ylim = if (s == 1) c(0, 8.3) else c(0, 3.3), xaxt = "n", yaxt = "n",
+       xlab = if (s == 1) "" else "Opponent's final rank (1 = strongest)",
+       ylab = if (s == 1) "Scored" else "Conceded")
+  axis(1, c(1, 6, 12, 18, 24), labels = s == 0)
+  axis(2, if (s == 1) seq(0, 8, 2) else 0:3)
+  segments(rk, by_venue[[1]], rk, by_venue[[2]], col = "grey65")
+  for (h in 0:1) lines(1:24, q3_line(h, s)(1:24), col = q3_cols[h + 1], lwd = 1.5, lty = 2 - h)
+  # Equal scores are drawn side by side so that both can be seen
+  for (h in 0:1) points(rk + ifelse(same, c(-0.25, 0.25)[h + 1], 0), by_venue[[h + 1]], cex = 0.8,
+                        pch = c(21, 16)[h + 1], bg = "white", col = q3_cols[h + 1])
+  if (s == 1) legend("topleft", c("Home", "Away"), col = rev(q3_cols), pch = c(16, 21), lty = 1:2,
+                     lwd = 1.5, bty = "n", cex = 0.95)
+}
+dev.off()
+```
+
+```{r q3-exhibits, results = "asis"}
+q3_kable <- function(d, align, head) base::sub("\\toprule\n", paste0("\\toprule\n", head, "\n"), fixed = TRUE,
+  paste(knitr::kable(d, format = "latex", booktabs = TRUE, linesep = "", align = align, row.names = FALSE), collapse = "\n"))
+# base::sub, because the Q1 section defines its own sub()
+# Table 1: average goals by opponent group and venue
+# Halves are rounded up, since 2.625 and 1.375 would otherwise round in different directions
+q3_avg <- function(y, h) g2(1e-9 + c(sapply(bands, function(b) band3(paste0("goals_", y), b, h)$mean), ed3(y, h)$mean))
+q3_tab1 <- data.frame(c(base::sub("-", "--", bands), "All"), q3_avg("scored", 1), q3_avg("scored", 0),
+                      q3_avg("conceded", 1), q3_avg("conceded", 0))
+names(q3_tab1) <- c("Opponent rank", "Home", "Away", "Home", "Away")
+q3_tex1 <- q3_kable(q3_tab1, "lrrrr", " & \\multicolumn{2}{c}{Scored} & \\multicolumn{2}{c}{Conceded}\\\\\n\\cmidrule(lr){2-3}\\cmidrule(l){4-5}")
+q3_tex1 <- base::sub("\nAll", "\n\\midrule\nAll", q3_tex1, fixed = TRUE)
+# Table 2: rate ratios (exact intervals for venue, which match the exact tests)
+q3_cell <- function(est, lo, hi) sprintf("%.2f (%.2f, %.2f)", est, lo, hi)
+q3_tab2 <- do.call(rbind, lapply(c("scored", "conceded", "joint"), function(y) {
+  v <- ven3(y); s <- str3(y)
+  data.frame(c(scored = "Scored", conceded = "Conceded", joint = "Combined")[[y]],
+             q3_cell(v$est, v$exact_lo, v$exact_hi), q3_cell(s$est, s$lo, s$hi)) }))
+names(q3_tab2) <- c("Goals", "Home v away", "Five places lower")
+q3_tex2 <- paste(knitr::kable(q3_tab2, format = "latex", booktabs = TRUE, linesep = "", align = "lrr"), collapse = "\n")
+q3_half <- function(width, body) paste0("\\begin{minipage}[c]{", width, "\\textwidth}\\centering\n", body, "\n\\end{minipage}")
+cat("\n\\begingroup\\makeatletter\\setlength{\\tabcolsep}{5pt}\\noindent\n",
+    q3_half("0.57", paste0(
+      "\\def\\@captype{table}\\caption{Average goals per match, by opponent and venue.}\\label{tab:q3-data}\\vspace{2pt}\n", q3_tex1,
+      "\n\n\\vspace{4pt}\n\\caption{Rate ratios (95\\% CI). Combined: goals scored are multiplied, and goals conceded divided, by the ratio.}\\label{tab:q3-ratios}\\vspace{2pt}\n", q3_tex2)),
+    "\\hfill\n",
+    q3_half("0.41", "\\includegraphics[width=\\textwidth]{q3_goals.pdf}\n\\def\\@captype{figure}\\vspace{-8pt}\\caption{Goals in each match (points) and expected by the model (lines). Grey lines join the two matches against each opponent.}\\label{fig:q3-goals}"),
+    "\\makeatother\\par\\endgroup\n", sep = "")
+```
+
+**Model and justification.** Goals are small whole numbers. A normal model gave a `r g0(100 * q3k["lm_neg_p"])`% chance of a negative score away to the top club, so we used Poisson regression for counts. Its log link gives rate ratios (above 1 means more goals). We modelled goals scored and conceded together and simplified by likelihood ratio test (LRT, 5% level). We dropped the venue by strength interaction (LRT = `r lrt3("Venue by strength")`) and separate sizes of association for scored and conceded (`r lrt3("Separate sizes for scored and conceded")`), and kept venue (`r lrt3("Venue")`) and strength (`r lrt3("Strength")`):
+$$\log \mathrm{E}(S_i) = \alpha_S + \beta h_i + \gamma r_i, \qquad \log \mathrm{E}(C_i) = \alpha_C - \beta h_i - \gamma r_i,$$
+where $S_i$ and $C_i$ are goals scored and conceded in match $i$, $h_i$ is 1 at home and 0 away, and $r_i$ is rank. The straight line is a judgement: evidence for a curve relied on the 8--0 win (`r p3(curve3("all")$p)`; `r g2(curve3("without_8_0")$p)` without).
+
+**Results: home advantage.** We gave each opponent its own level in place of rank, so each is its own control. Playing at home is associated with `r g2(ven3("joint")$est)` (95% CI `r g2(ven3("joint")$exact_lo)` to `r g2(ven3("joint")$exact_hi)`) times the goals scored, and with about half the goals conceded. Taken alone (Table \ref{tab:q3-ratios}), this is clear for goals scored (exact test, `r p3(ven3("scored")$p)`) but borderline for goals conceded (`r p3(ven3("conceded")$p)`). Goal difference averaged `r g2(ven3("goal_difference")$est)` better at home (`r g2(ven3("goal_difference")$lo)` to `r g2(ven3("goal_difference")$hi)`): `r g2(gap3("scored")$mean)` more scored and `r g2(-gap3("conceded")$mean)` fewer conceded. It was better against `r g0(q3k["better"])` opponents, equal for `r g0(q3k["same"])` and worse for `r g0(q3k["worse"])`.
+
+**Results: strength.** An opponent five places lower is associated with `r g2(str3("joint")$est)` (`r g2(str3("joint")$lo)` to `r g2(str3("joint")$hi)`) times the goals scored, and with fewer conceded by the same factor. In tests that shuffle ranks between opponents, this is clear for both together (`r p3(str3("joint")$p)`) and fairly well supported for goals conceded (`r p3(str3("conceded")$p)`). It is not established for goals scored alone: Table \ref{tab:q3-ratios}'s interval relies on the bottom club (`r p3(str3("scored")$p)`; `r g2(shuf3("scored")$shuffle_p_without_8_0_pair)` without).
+
+**For Ashford.** Judge each result against venue and opponent together. Against a mid-table team (12th), the model expects `r eg3(1, 1)` goals scored and `r eg3(1, 0)` conceded at home, but `r eg3(0, 1)` and `r eg3(0, 0)` away. That is `r pts3(1)` points at home and `r pts3(0)` away, so review both attack and defence away from home.
+
+**Model fit.** Only `r fc3j$outside2` of `r fc3j$n` residuals exceeded $\pm 2$, with no clear pattern. Goals scored varied as expected (dispersion `r g2(fc3("scored")$dispersion)`; 1 is ideal). Goals conceded varied less (`r g2(fc3("conceded")$dispersion)`; simulated `r p3(fc3("conceded")$p_two_sided)`), so intervals may be too wide. Only the 8--0 win is influential, but the combined home ratio stays above 1 whoever is left out.
+
+**Limitations.** One season has only `r g0(sum(q3_eda$total))` goals, so a borderline result does not mean no association. Without match dates, we could not allow for form. Final rank includes results against Ashford; allowing for this changed the combined strength ratio little (`r g2(min(joint_tables$median))` to `r g2(max(joint_tables$median))`). The data cannot explain the home advantage.
