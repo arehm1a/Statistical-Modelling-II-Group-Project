@@ -1,0 +1,29 @@
+<!-- Goals scored section of Q3. Run code/q3/q3_01_goals_scored.R first. -->
+
+```{r q3-scored-setup, include=FALSE}
+sc <- with(read.csv("outputs/q3/scored_summary.csv"), setNames(value, name))
+sc_models <- read.csv("outputs/q3/scored_models.csv")
+sc_p <- with(sc_models, setNames(p, model))
+sc_omit <- subset(read.csv("outputs/q3/scored_sensitivity.csv"), omitted_rank == 24)
+sc_last <- subset(read.csv("outputs/q3/scored_pairs.csv"), rank == 24)
+sc_fmt <- function(x) sprintf("%.2f", x)
+sc_pct <- function(x) sprintf("%.0f%%", 100 * abs(x - 1))
+```
+
+## Did Ashford score more at home against the same opponents?
+
+Ashford scored `r sc["home"]` goals at home and `r sc["away"]` away. The `r sc_last$home`-0 home win over the bottom side stands out, but Ashford also scored `r sc_last$away` in the away fixture. So this pair of games accounts for `r sc_last$home_minus_away` of the `r sc["home"] - sc["away"]` extra home goals. Would the gap still be there without these two games?
+
+```{r q3-scored-figure, echo=FALSE, out.width="95%", fig.cap="Ashford's goals in each fixture. Grey lines link the two games against each opponent. Equal scores are plotted side by side. The curves show the fitted means."}
+knitr::include_graphics("outputs/q3/scored_pairs.png")
+```
+
+We paired the home and away fixtures against each club and subtracted Ashford's away goals from their home goals. Of the `r sc["opponents"]` differences, `r sc["higher"]` were positive, `r sc["tied"]` were zero and `r sc["lower"]` were negative. The mean was **`r sc_fmt(sc["gap"])` extra goals at home** (95% CI `r sc_fmt(sc["gap_lo"])` to `r sc_fmt(sc["gap_hi"])`).
+
+We assumed independent Poisson counts within each pair and a common home-to-away scoring ratio. Given the total against each club, the home count then follows a binomial distribution. This accounts for differences between opponents without estimating a separate rate for each club. The estimated home rate was `r sc_fmt(sc["home_ratio"])` times the away rate (exact 95% CI `r sc_fmt(sc["home_lo"])` to `r sc_fmt(sc["home_hi"])`).
+
+**Opponent strength.** Ashford averaged `r sc_fmt(sc["top8"])` goals against the top eight and `r sc_fmt(sc["bottom8"])` against the bottom eight. Rank stays the same within a pair, so we fitted a Poisson regression to the number of goals Ashford scored in each game, using venue and final rank. The log link lets us compare scoring rates as ratios. There was little evidence that the home advantage varied with rank (likelihood ratio test, p = `r sc_fmt(sc_p["interaction"])`). A quadratic term improved the fit slightly. We kept the simpler model as it predicted the scores marginally better when we left out each pair in turn.
+
+At a given venue we estimated `r sc_pct(sc["rank_ratio"])` more goals against a team five places lower. The 95% interval ran from `r sc_pct(sc["rank_lo"])` fewer to `r sc_pct(sc["rank_hi"])` more, so no change is also plausible. We obtained this interval and the one for the mean difference by resampling whole pairs 9,999 times.
+
+**How much did the `r sc_last$home`-0 matter?** Pearson dispersion was close to one (`r sc_fmt(sc["dispersion"])`), but the fitted mean for that match was only `r sc_fmt(sc["fitted_at_max_cook"])` goals. Leaving out both games against the bottom club reduced the rank estimate to `r sc_pct(sc_omit$rank_ratio)` per five places. Ashford still scored `r sc_fmt(sc_omit$gap)` more goals per game at home. The mean home advantage stayed positive whichever opponent we left out. Final positions also depend partly on these results, so we cannot infer causation.
