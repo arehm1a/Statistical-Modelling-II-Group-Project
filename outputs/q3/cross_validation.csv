@@ -1,0 +1,8 @@
+"model","log_score","joint_better_by","better_by_se","joint_better_by_without_8_0_pair","opponents_joint_better"
+"no_venue_or_strength",-126.5126,10.0022,5.7768,5.1703,15
+"venue_only",-121.7137,5.2033,5.0238,1.6688,13
+"strength_only",-121.3093,4.7989,2.5432,3.5016,16
+"joint",-116.5104,0,0,0,0
+"joint_shared_curve",-115.2757,-1.2347,2.2,0.163,8
+"separate",-119.1604,2.65,1.0228,1.6494,21
+"separate_with_interaction",-120.2339,3.7235,1.2382,2.6554,16

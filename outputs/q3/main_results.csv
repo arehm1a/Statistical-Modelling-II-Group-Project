@@ -1,0 +1,8 @@
+"association","outcome","measure","est","lo","hi","test","p","refits_including_none","exact_lo","exact_hi"
+"home v away, same opponent","scored","rate ratio",2,1.1843,3.4882,"exact split",0.0135,0,1.1419,3.6111
+"home v away, same opponent","conceded","rate ratio",0.52,0.2581,0.9989,"exact split",0.073,15,0.2443,1.0556
+"home v away, same opponent","joint","rate ratio",1.9697,1.306,3.0283,"exact split",0.0016,0,1.2765,3.0922
+"home v away, same opponent","goal_difference","goals",1.3913,0.6118,2.1708,"sign flip",0.0014,0,NA,NA
+"opponent five places lower","scored","rate ratio",1.3122,1.089,1.5947,"shuffled ranks",0.0297,1,NA,NA
+"opponent five places lower","conceded","rate ratio",0.7717,0.6075,0.9707,"shuffled ranks",0.0079,2,NA,NA
+"opponent five places lower","joint","rate ratio",1.3057,1.1291,1.5168,"shuffled ranks",0.001,0,NA,NA

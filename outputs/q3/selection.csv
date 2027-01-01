@@ -1,0 +1,8 @@
+"term","LRT","df","p"
+"Venue by strength",0.4939,2,0.7812
+"Separate sizes for scored and conceded",0.0148,2,0.9926
+"Venue",10.6431,1,0.0011
+"Strength",13.1704,1,3e-04
+"Curved strength, separate curves",4.3145,2,0.1156
+"Venue, sizes free to differ",10.6511,2,0.0049
+"Strength, sizes free to differ",13.1772,2,0.0014

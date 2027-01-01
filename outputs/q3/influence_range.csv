@@ -1,0 +1,4 @@
+"model","home.est.min","home.est.max","home.lo.min","home.lo.max","home.hi.min","home.hi.max","five_places.est.min","five_places.est.max","five_places.lo.min","five_places.lo.max","five_places.hi.min","five_places.hi.max","home_includes_1","five_places_includes_1"
+"conceded",0.48,0.591,0.233,0.29,0.936,1.157,0.73,0.826,0.563,0.639,0.932,1.061,15,2
+"joint",1.867,2.097,1.208,1.38,2.897,3.257,1.204,1.349,1.027,1.16,1.415,1.576,0,0
+"scored",1.85,2.222,1.059,1.295,3.246,3.968,1.133,1.385,0.92,1.134,1.403,1.712,0,1
