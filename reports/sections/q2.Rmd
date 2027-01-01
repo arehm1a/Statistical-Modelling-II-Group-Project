@@ -1,5 +1,5 @@
 <!-- Q2 SECTION (child of group_report.Rmd). Every number is read from outputs/q2/, saved by
-     code/q2/q2_analysis.R, never typed in by hand. -->
+     code/q2/q2_main.R, never typed in by hand. -->
 
 ```{r q2-setup, include = FALSE}
 q2_read <- function(f) read.csv(file.path("outputs/q2", f))
